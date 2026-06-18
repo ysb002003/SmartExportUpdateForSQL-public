@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Smart SQL for SSMS — export SQL query results to polished Excel, HTML, and images, or edit data inline like Excel and write back to SQL Server.">
+  <title>Smart SQL for SSMS — Export &amp; Edit SQL Results</title>
+  <link rel="icon" href="images/SQLToExcelIcon.ico" type="image/x-icon">
+  <style>
+    :root {
+      --teal-900: #0d3d47;
+      --teal-800: #115566;
+      --teal-700: #1a6b7a;
+      --teal-600: #238a9a;
+      --teal-500: #2ba3b5;
+      --teal-100: #e6f4f6;
+      --teal-50: #f2fafb;
+      --slate-900: #0f172a;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --white: #ffffff;
+      --amber-500: #f59e0b;
+      --green-600: #16a34a;
+      --radius: 12px;
+      --shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 40px rgba(15, 23, 42, 0.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--slate-700);
+      line-height: 1.6;
+      background: var(--white);
+    }
+
+    a { color: var(--teal-700); text-decoration: none; }
+    a:hover { color: var(--teal-600); text-decoration: underline; }
+
+    img { max-width: 100%; height: auto; display: block; }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--slate-200);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--slate-900);
+      text-decoration: none;
+    }
+
+    .logo:hover { text-decoration: none; color: var(--slate-900); }
+    .logo img { width: 32px; height: 32px; border-radius: 6px; }
+
+    nav { display: flex; align-items: center; gap: 28px; }
+    nav a { color: var(--slate-600); font-size: 0.95rem; font-weight: 500; text-decoration: none; }
+    nav a:hover { color: var(--teal-700); text-decoration: none; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+
+    .btn-primary {
+      background: var(--teal-700);
+      color: var(--white);
+      box-shadow: 0 2px 8px rgba(26, 107, 122, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: var(--teal-600);
+      color: var(--white);
+      box-shadow: 0 4px 16px rgba(26, 107, 122, 0.4);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--teal-700);
+      border: 2px solid var(--teal-700);
+    }
+
+    .btn-outline:hover { background: var(--teal-50); color: var(--teal-700); }
+
+    .btn-lg { padding: 14px 28px; font-size: 1rem; }
+
+    .nav-cta { display: none; }
+
+    @media (min-width: 768px) {
+      .nav-cta { display: inline-flex; }
+    }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 80px;
+      background: linear-gradient(160deg, var(--teal-50) 0%, var(--white) 55%);
+    }
+
+    .hero-grid {
+      display: grid;
+      gap: 48px;
+      align-items: center;
+    }
+
+    @media (min-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr 1.1fr; }
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      background: var(--teal-100);
+      color: var(--teal-800);
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 2.75rem);
+      font-weight: 800;
+      color: var(--slate-900);
+      line-height: 1.15;
+      margin-bottom: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-lead {
+      font-size: 1.15rem;
+      color: var(--slate-600);
+      margin-bottom: 28px;
+      max-width: 520px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .hero-points {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hero-points li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.95rem;
+      color: var(--slate-600);
+    }
+
+    .hero-points li::before {
+      content: "✓";
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      background: var(--teal-100);
+      color: var(--teal-700);
+      border-radius: 50%;
+      font-size: 0.75rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .hero-image {
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--slate-200);
+    }
+
+    /* Product tabs */
+    .products {
+      padding: 80px 0;
+      background: var(--white);
+    }
+
+    .section-label {
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--teal-600);
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      text-align: center;
+      font-size: clamp(1.6rem, 3.5vw, 2.1rem);
+      font-weight: 800;
+      color: var(--slate-900);
+      margin-bottom: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .section-desc {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 48px;
+      color: var(--slate-600);
+      font-size: 1.05rem;
+    }
+
+    .product-cards {
+      display: grid;
+      gap: 24px;
+    }
+
+    @media (min-width: 768px) {
+      .product-cards { grid-template-columns: 1fr 1fr; }
+    }
+
+    .product-card {
+      padding: 32px;
+      border-radius: var(--radius);
+      border: 1px solid var(--slate-200);
+      background: var(--white);
+      transition: box-shadow 0.2s, border-color 0.2s;
+    }
+
+    .product-card:hover {
+      box-shadow: var(--shadow);
+      border-color: var(--teal-500);
+    }
+
+    .product-card h3 {
+      font-size: 1.35rem;
+      color: var(--slate-900);
+      margin-bottom: 12px;
+    }
+
+    .product-card p {
+      color: var(--slate-600);
+      margin-bottom: 20px;
+    }
+
+    .product-card img {
+      border-radius: 8px;
+      border: 1px solid var(--slate-200);
+    }
+
+    /* Features */
+    .features {
+      padding: 80px 0;
+      background: var(--slate-100);
+    }
+
+    .feature-grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    @media (min-width: 600px) {
+      .feature-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 900px) {
+      .feature-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .feature-item {
+      padding: 24px;
+      background: var(--white);
+      border-radius: var(--radius);
+      border: 1px solid var(--slate-200);
+    }
+
+    .feature-item h4 {
+      font-size: 1rem;
+      color: var(--slate-900);
+      margin-bottom: 8px;
+    }
+
+    .feature-item p {
+      font-size: 0.9rem;
+      color: var(--slate-600);
+    }
+
+    .feature-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--teal-100);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      margin-bottom: 14px;
+    }
+
+    /* Gallery */
+    .gallery {
+      padding: 80px 0;
+    }
+
+    .gallery-grid {
+      display: grid;
+      gap: 24px;
+    }
+
+    @media (min-width: 600px) {
+      .gallery-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 900px) {
+      .gallery-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .gallery-item {
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--slate-200);
+      background: var(--white);
+      box-shadow: var(--shadow);
+      transition: transform 0.2s;
+    }
+
+    .gallery-item:hover { transform: translateY(-4px); }
+
+    .gallery-item figcaption {
+      padding: 14px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--slate-900);
+      border-top: 1px solid var(--slate-200);
+    }
+
+    /* Steps */
+    .steps {
+      padding: 80px 0;
+      background: linear-gradient(180deg, var(--teal-50) 0%, var(--white) 100%);
+    }
+
+    .steps-grid {
+      display: grid;
+      gap: 32px;
+    }
+
+    @media (min-width: 768px) {
+      .steps-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .step {
+      text-align: center;
+      padding: 24px;
+    }
+
+    .step-num {
+      width: 48px;
+      height: 48px;
+      background: var(--teal-700);
+      color: var(--white);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin: 0 auto 16px;
+    }
+
+    .step h4 {
+      font-size: 1.1rem;
+      color: var(--slate-900);
+      margin-bottom: 8px;
+    }
+
+    .step p { font-size: 0.95rem; color: var(--slate-600); }
+
+    /* Download */
+    .download {
+      padding: 80px 0;
+      background: var(--slate-900);
+      color: var(--slate-200);
+    }
+
+    .download .section-title { color: var(--white); }
+    .download .section-desc { color: var(--slate-200); }
+
+    .download-cards {
+      display: grid;
+      gap: 20px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 600px) {
+      .download-cards { grid-template-columns: 1fr 1fr; }
+    }
+
+    .download-card {
+      padding: 28px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius);
+      text-align: center;
+    }
+
+    .download-card h4 {
+      color: var(--white);
+      margin-bottom: 8px;
+      font-size: 1.1rem;
+    }
+
+    .download-card p {
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+      color: var(--slate-200);
+    }
+
+    .download-note {
+      text-align: center;
+      margin-top: 32px;
+      font-size: 0.9rem;
+      color: var(--slate-200);
+    }
+
+    .download-note a { color: var(--teal-500); }
+
+    /* Pricing teaser */
+    .pricing {
+      padding: 80px 0;
+      text-align: center;
+    }
+
+    .pricing-cards {
+      display: grid;
+      gap: 20px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 768px) {
+      .pricing-cards { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .price-card {
+      padding: 28px 24px;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius);
+      background: var(--white);
+      position: relative;
+    }
+
+    .price-card.featured {
+      border-color: var(--teal-500);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .price-badge {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--amber-500);
+      color: var(--white);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .price-card h4 {
+      font-size: 1.1rem;
+      color: var(--slate-900);
+      margin-bottom: 8px;
+    }
+
+    .price-amount {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--slate-900);
+      margin-bottom: 16px;
+    }
+
+    .price-amount span {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--slate-500);
+    }
+
+    .price-features {
+      list-style: none;
+      text-align: left;
+      margin-bottom: 20px;
+    }
+
+    .price-features li {
+      padding: 6px 0;
+      font-size: 0.9rem;
+      color: var(--slate-600);
+      padding-left: 20px;
+      position: relative;
+    }
+
+    .price-features li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      color: var(--green-600);
+      font-weight: 700;
+    }
+
+    /* FAQ */
+    .faq {
+      padding: 80px 0;
+      background: var(--slate-100);
+    }
+
+    .faq-list {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .faq-item {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .faq-item summary {
+      padding: 18px 20px;
+      font-weight: 600;
+      color: var(--slate-900);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .faq-item summary::-webkit-details-marker { display: none; }
+
+    .faq-item summary::after {
+      content: "+";
+      font-size: 1.25rem;
+      color: var(--teal-600);
+      font-weight: 400;
+    }
+
+    .faq-item[open] summary::after { content: "−"; }
+
+    .faq-item p {
+      padding: 0 20px 18px;
+      font-size: 0.95rem;
+      color: var(--slate-600);
+    }
+
+    /* CTA */
+    .cta {
+      padding: 80px 0;
+      text-align: center;
+      background: linear-gradient(135deg, var(--teal-800) 0%, var(--teal-600) 100%);
+      color: var(--white);
+    }
+
+    .cta h2 {
+      font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+
+    .cta p {
+      font-size: 1.05rem;
+      opacity: 0.9;
+      margin-bottom: 28px;
+      max-width: 520px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .cta .btn-primary {
+      background: var(--white);
+      color: var(--teal-800);
+      box-shadow: none;
+    }
+
+    .cta .btn-primary:hover {
+      background: var(--teal-50);
+      color: var(--teal-900);
+    }
+
+    .cta .btn-outline {
+      border-color: var(--white);
+      color: var(--white);
+    }
+
+    .cta .btn-outline:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--white);
+    }
+
+    .cta-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    /* Footer */
+    footer {
+      padding: 40px 0;
+      background: var(--slate-900);
+      color: var(--slate-200);
+      font-size: 0.9rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      align-items: center;
+      text-align: center;
+    }
+
+    @media (min-width: 768px) {
+      .footer-inner {
+        flex-direction: row;
+        justify-content: space-between;
+        text-align: left;
+      }
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      justify-content: center;
+    }
+
+    .footer-links a { color: var(--slate-200); }
+    .footer-links a:hover { color: var(--white); text-decoration: none; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container header-inner">
+      <a class="logo" href="#">
+        <img src="images/SQLToExcelIcon_64.png" alt="Smart SQL icon" width="32" height="32">
+        Smart SQL for SSMS
+      </a>
+      <nav>
+        <a href="#features">Features</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#download">Download</a>
+        <a href="http://smartsql.comtools.cn/" target="_blank" rel="noopener">Official Site</a>
+        <a class="btn btn-primary nav-cta" href="#download">Download Free</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="badge">Runs inside SSMS</span>
+        <h1>Export &amp; Edit SQL Query Results — Without Leaving SSMS</h1>
+        <p class="hero-lead">
+          Transform SQL Server query results into polished Excel, HTML, and image exports —
+          or edit data inline like Excel and write changes back to the database.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="Release/SQLToExcelSetup.exe">Download Free</a>
+          <a class="btn btn-outline btn-lg" href="http://smartsql.comtools.cn/#pricing" target="_blank" rel="noopener">View Pricing</a>
+        </div>
+        <ul class="hero-points">
+          <li>Full functionality — no subscription required to try</li>
+          <li>Works offline — your data stays on your machine</li>
+          <li>Lightweight SSMS plugin — install in minutes</li>
+        </ul>
+      </div>
+      <div>
+        <img class="hero-image" src="images/main/export-main.png" alt="Smart SQL exporting query results to Excel, HTML, and image formats" width="900" height="auto">
+      </div>
+    </div>
+  </section>
+
+  <section class="products" id="products">
+    <div class="container">
+      <p class="section-label">Two Powerful Modules</p>
+      <h2 class="section-title">Smart Export &amp; Smart Update</h2>
+      <p class="section-desc">
+        Professional exports and Excel-like grid editing — both built for SQL Server developers inside SSMS.
+      </p>
+      <div class="product-cards">
+        <article class="product-card">
+          <h3>Smart Export</h3>
+          <p>
+            One-click export of query results to polished Excel, HTML, CSV, and images.
+            Style templates, data masking, column mapping, and a rich preview grid — all focused on presentation-ready output.
+          </p>
+          <img src="images/main/export.png" alt="Smart Export one-click export to Excel, HTML, and image" loading="lazy">
+        </article>
+        <article class="product-card">
+          <h3>Smart Update</h3>
+          <p>
+            View, filter, and edit query results like Excel — then write INSERT, UPDATE, and DELETE
+            statements back to SQL Server. Open any table from Object Explorer with SQL pre-filled.
+          </p>
+          <img src="images/main/update.png" alt="Smart Update inline editing with write-back to SQL Server" loading="lazy">
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="features" id="features">
+    <div class="container">
+      <p class="section-label">Features</p>
+      <h2 class="section-title">Everything You Need for SQL Reporting</h2>
+      <p class="section-desc">
+        Built for database developers who need beautiful exports and fast inline editing — without switching tools.
+      </p>
+      <div class="feature-grid">
+        <div class="feature-item">
+          <div class="feature-icon">📊</div>
+          <h4>Excel Export</h4>
+          <p>Polished spreadsheets with zebra stripes, filters, and formatting preserved.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">🌐</div>
+          <h4>HTML Export</h4>
+          <p>Generate shareable HTML reports — double-click to open in your browser.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">🖼️</div>
+          <h4>Image Export</h4>
+          <p>Capture query grids as high-quality images for docs and collaboration.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">🎨</div>
+          <h4>Style Templates</h4>
+          <p>Seven built-in themes with live preview for headers, zebra stripes, and columns.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">🔒</div>
+          <h4>Data Masking</h4>
+          <p>Mask sensitive columns before export with built-in or custom rules.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">⚡</div>
+          <h4>One-Click Export</h4>
+          <p>Right-click any SSMS result grid to export in seconds.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">✏️</div>
+          <h4>Excel-like Editing</h4>
+          <p>Modify cells, add rows, and delete records directly in the result grid.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">💾</div>
+          <h4>Write Back to Database</h4>
+          <p>Auto-generate INSERT, UPDATE, DELETE scripts and commit changes to SQL Server.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">🔍</div>
+          <h4>Filters &amp; Sort</h4>
+          <p>Filter and sort columns in the preview grid before export or save.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="gallery" id="screenshots">
+    <div class="container">
+      <p class="section-label">Screenshots</p>
+      <h2 class="section-title">See It in Action</h2>
+      <p class="section-desc">From query to export or inline edit — all within SSMS.</p>
+      <div class="gallery-grid">
+        <figure class="gallery-item">
+          <img src="images/smart-export/editor.png" alt="Export editor with SQL, connection picker, and result grid" loading="lazy">
+          <figcaption>Export Editor</figcaption>
+        </figure>
+        <figure class="gallery-item">
+          <img src="images/smart-export/Export_excel.png" alt="Excel export with styled headers and filters" loading="lazy">
+          <figcaption>Excel Export</figcaption>
+        </figure>
+        <figure class="gallery-item">
+          <img src="images/smart-export/Style_Preview.png" alt="Style presets with live preview" loading="lazy">
+          <figcaption>Style Presets</figcaption>
+        </figure>
+        <figure class="gallery-item">
+          <img src="images/smart-export/Data_Masking.png" alt="Data masking rules per column" loading="lazy">
+          <figcaption>Data Masking</figcaption>
+        </figure>
+        <figure class="gallery-item">
+          <img src="images/smart-export/Header_filter.png" alt="Column header filter in preview grid" loading="lazy">
+          <figcaption>Header Filters</figcaption>
+        </figure>
+        <figure class="gallery-item">
+          <img src="images/main/export-right-click.png" alt="Right-click context menu on result grid" loading="lazy">
+          <figcaption>Context Menu</figcaption>
+        </figure>
+        <figure class="gallery-item">
+          <img src="images/smart-update/add.png" alt="Add new row in Smart Update grid" loading="lazy">
+          <figcaption>Insert Rows</figcaption>
+        </figure>
+        <figure class="gallery-item">
+          <img src="images/smart-update/update-some.png" alt="Modified cells highlighted before save" loading="lazy">
+          <figcaption>Change Tracking</figcaption>
+        </figure>
+        <figure class="gallery-item">
+          <img src="images/smart-update/delete_rows.png" alt="Delete selected rows in Smart Update" loading="lazy">
+          <figcaption>Delete Rows</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="steps">
+    <div class="container">
+      <p class="section-label">Get Started</p>
+      <h2 class="section-title">Three Steps to Professional Exports</h2>
+      <div class="steps-grid">
+        <div class="step">
+          <div class="step-num">1</div>
+          <h4>Install Smart SQL</h4>
+          <p>Download the installer, run it with administrator rights, then restart SSMS.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <h4>Open Smart Export or Smart Update</h4>
+          <p>Write or select SQL in a query window, or right-click a table in Object Explorer.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <h4>Export or Edit Results</h4>
+          <p>Preview results, export to Excel/HTML/image, or edit inline and write back to the database.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="download" id="download">
+    <div class="container">
+      <p class="section-label" style="color: var(--teal-500);">Download</p>
+      <h2 class="section-title">Install Smart SQL for SSMS</h2>
+      <p class="section-desc">
+        Choose the installer for a guided setup, or install the VSIX extension directly.
+      </p>
+      <div class="download-cards">
+        <div class="download-card">
+          <h4>Windows Installer</h4>
+          <p>Recommended for most users. Includes setup wizard and dependencies.</p>
+          <a class="btn btn-primary" href="Release/SQLToExcelSetup.exe">Download Setup (.exe)</a>
+        </div>
+        <div class="download-card">
+          <h4>VSIX Extension</h4>
+          <p>Install directly into SSMS via the Visual Studio extension manager.</p>
+          <a class="btn btn-outline" href="Release/SQLToExcel.vsix" style="border-color: var(--white); color: var(--white);">Download VSIX</a>
+        </div>
+      </div>
+      <p class="download-note">
+        Requires SQL Server Management Studio (SSMS 18 or later recommended).<br>
+        For documentation, pricing, and support, visit
+        <a href="http://smartsql.comtools.cn/" target="_blank" rel="noopener">smartsql.comtools.cn</a>.
+      </p>
+    </div>
+  </section>
+
+  <section class="pricing" id="pricing">
+    <div class="container">
+      <p class="section-label">Pricing</p>
+      <h2 class="section-title">Simple, Honest Pricing</h2>
+      <p class="section-desc">Start free. Upgrade when you need continued updates and support.</p>
+      <div class="pricing-cards">
+        <div class="price-card">
+          <h4>Free</h4>
+          <div class="price-amount">$0</div>
+          <ul class="price-features">
+            <li>Full functionality</li>
+            <li>15-day free trial</li>
+            <li>All export formats</li>
+          </ul>
+          <a class="btn btn-outline" href="Release/SQLToExcelSetup.exe">Download Free</a>
+        </div>
+        <div class="price-card featured">
+          <span class="price-badge">Most Popular</span>
+          <h4>Pro</h4>
+          <div class="price-amount">$9.90 <span>/ year</span></div>
+          <ul class="price-features">
+            <li>Everything in Free</li>
+            <li>Continued updates</li>
+            <li>Priority support</li>
+          </ul>
+          <a class="btn btn-primary" href="http://smartsql.comtools.cn/#pricing" target="_blank" rel="noopener">Upgrade to Pro</a>
+        </div>
+        <div class="price-card">
+          <h4>Lifetime</h4>
+          <div class="price-amount">$19.90 <span>one-time</span></div>
+          <ul class="price-features">
+            <li>Lifetime access</li>
+            <li>All future updates</li>
+            <li>Priority support</li>
+          </ul>
+          <a class="btn btn-outline" href="http://smartsql.comtools.cn/#pricing" target="_blank" rel="noopener">Get Lifetime</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq" id="faq">
+    <div class="container">
+      <p class="section-label">FAQ</p>
+      <h2 class="section-title">Frequently Asked Questions</h2>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>What versions of SSMS are supported?</summary>
+          <p>Smart SQL works with SQL Server Management Studio 18 and later. SSMS 19 and 20 are fully supported.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Do I need an internet connection?</summary>
+          <p>No. Smart SQL runs entirely offline. Your query results and database connections never leave your local machine.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What is Smart Update?</summary>
+          <p>Smart Update lets you view, filter, and edit query results in a grid — then generate and execute INSERT, UPDATE, and DELETE statements to write changes back to SQL Server.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can I use it commercially?</summary>
+          <p>Yes. Both Free and licensed versions can be used in commercial environments. See the official site for license details.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How do updates work?</summary>
+          <p>Pro and Lifetime licenses include continued updates. Free users can download the latest build from this repository or the official website.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div class="container">
+      <h2>Ready to Upgrade Your SQL Workflow?</h2>
+      <p>Export polished reports and edit data inline — start free, upgrade when you're ready.</p>
+      <div class="cta-actions">
+        <a class="btn btn-primary btn-lg" href="Release/SQLToExcelSetup.exe">Download Free</a>
+        <a class="btn btn-outline btn-lg" href="http://smartsql.comtools.cn/" target="_blank" rel="noopener">Visit Official Site</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong style="color: var(--white);">Smart SQL for SSMS</strong><br>
+        Export SQL results beautifully — directly inside SSMS.
+      </div>
+      <div class="footer-links">
+        <a href="http://smartsql.comtools.cn/" target="_blank" rel="noopener">Official Website</a>
+        <a href="http://smartsql.comtools.cn/#pricing" target="_blank" rel="noopener">Pricing</a>
+        <a href="#download">Download</a>
+      </div>
+      <div>&copy; 2026 ComTools. All rights reserved.</div>
+    </div>
+  </footer>
+
+</body>
+</html>
